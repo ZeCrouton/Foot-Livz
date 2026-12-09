@@ -83,7 +83,7 @@
         roster.forEach(function (p) { (groups[p.posGroup] = groups[p.posGroup] || []).push(p); });
         squad = '<h3 class="day-title">Effectif</h3>' + Object.keys(groups).sort().map(function (g) {
             return '<div class="card"><h4>' + FL.esc(FL.espn.posLabel(+g)) + "</h4>" + groups[g].map(function (p) {
-                var href = "player.html?league=" + encodeURIComponent(league) + "&team=" + encodeURIComponent(id) + "&id=" + encodeURIComponent(p.id);
+                var href = FL.playerUrl(league, id, p.id);
                 return '<a class="list-row player-link" href="' + href + '"><span class="rank">' + FL.esc(p.jersey) + "</span><span class=\"list-main\">" + FL.esc(p.name) +
                     "</span><small>" + FL.esc(p.pos) + (p.injury ? " · " + FL.esc(p.injury) : "") + "</small><span class=\"chev\">›</span></a>";
             }).join("") + "</div>";

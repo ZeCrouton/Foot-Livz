@@ -1,19 +1,36 @@
 /* Fiche joueur : identité, mensurations, parcours en club et en sélection. */
 (async function () {
     var FL = window.FL, app = document.getElementById("app");
-    var P = FL.params(), league = P.league, teamId = P.team, id = P.id;
-    if (!league || !teamId || !id) { app.innerHTML = FL.notice("Joueur introuvable.", "error"); return; }
+    var P = FL.params(), league = P.league || "", teamId = P.team || "", id = P.id;
+    if (!id) { app.innerHTML = FL.notice("Joueur introuvable.", "error"); return; }
 
     app.innerHTML = '<p class="loading">Chargement du joueur…</p>';
 
-    var roster = [], team = null;
-    try { roster = await FL.espn.roster(league, teamId, false); } catch (e) { /* on retente en forçant */ }
-    var p = roster.find(function (x) { return String(x.id) === String(id); });
-    if (!p) {
-        try { roster = await FL.espn.roster(league, teamId, true); p = roster.find(function (x) { return String(x.id) === String(id); }); } catch (e) { /* hors ligne */ }
+    async function fromRoster(lg, tid, force) {
+        if (!lg || !tid) return null;
+        try {
+            var list = await FL.espn.roster(lg, tid, force);
+            return list.find(function (x) { return String(x.id) === String(id); }) || null;
+        } catch (e) { return null; }
     }
-    if (!p) { app.innerHTML = FL.notice("Joueur introuvable (connexion ou effectif indisponible).", "error"); return; }
-    try { team = await FL.espn.team(league, teamId, false); } catch (e) { /* facultatif */ }
+    // 1. effectif de l'équipe indiquée ; 2. fiche ESPN du joueur → effectif de son club actuel ; 3. fiche ESPN seule
+    var p = await fromRoster(league, teamId, false) || await fromRoster(league, teamId, true);
+    if (!p && league !== "fra.3") {
+        var ath = null;
+        try { ath = await FL.espn.athlete(id, false); } catch (e) { /* hors ligne ou inconnu */ }
+        if (ath) {
+            var lg2 = ath.league && FL.leagues.some(function (l) { return l.slug === ath.league; }) ? ath.league : league;
+            var inClub = ath.teamId ? await fromRoster(lg2, ath.teamId, false) : null;
+            if (inClub) { p = inClub; league = lg2; teamId = ath.teamId; }
+            else {
+                p = ath;
+                if (ath.teamId && ath.teamId !== teamId) { teamId = ath.teamId; league = lg2; }
+            }
+        }
+    }
+    if (!p) { app.innerHTML = FL.notice("Fiche du joueur indisponible pour le moment.", "error"); return; }
+    var team = null;
+    if (league && teamId) { try { team = await FL.espn.team(league, teamId, false); } catch (e) { /* facultatif */ } }
 
     document.title = p.name + " - FootLivz";
     var h1 = document.getElementById("page-title");
@@ -72,7 +89,7 @@
 
     render(undefined);
     try {
-        var f = await FL.players.career(league + ":" + id, p.name, p.dob, false);
+        var f = await FL.players.career((league === "fra.3" ? "l3:" : "") + id, p.name, p.dob, false);
         render(f.data);
     } catch (e) {
         render(null);

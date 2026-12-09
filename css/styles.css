@@ -292,3 +292,5 @@ a.list-row.player-link:hover { background: var(--border); }
 .player-team .logo { width: 22px; height: 22px; margin: 0; }
 .list-row .period { min-width: 6.2rem; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .source { font-size: .8rem; margin: -.4rem .2rem 1rem; }
+a.plink { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+a.plink:hover { color: var(--primary); text-decoration-color: var(--primary); }

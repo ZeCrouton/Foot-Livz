@@ -44,7 +44,7 @@
         return '<h3 class="day-title">Meilleurs joueurs</h3>' + f.data.map(function (c) {
             return '<div class="card"><h4>' + FL.esc(c.category) + "</h4>" + c.leaders.slice(0, 10).map(function (l, i) {
                 return '<div class="list-row"><span class="rank">' + (i + 1) + '</span><span class="list-main">' +
-                    FL.esc(l.name) + '</span><strong>' + FL.esc(l.value) + "</strong></div>";
+                    FL.playerLink(l.name, slug, l.teamId, l.id) + '</span><strong>' + FL.esc(l.value) + "</strong></div>";
             }).join("") + "</div>";
         }).join("");
     }

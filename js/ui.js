@@ -45,6 +45,17 @@
         return (FL.base || "") + "team.html?league=" + encodeURIComponent(league) + "&id=" + encodeURIComponent(id);
     };
 
+    // Lien vers la fiche d'un joueur (teamId facultatif)
+    FL.playerUrl = function (league, teamId, id) {
+        return (FL.base || "") + "player.html?league=" + encodeURIComponent(league || "") + (teamId ? "&team=" + encodeURIComponent(teamId) : "") +
+            "&id=" + encodeURIComponent(id);
+    };
+    // Nom de joueur cliquable (texte simple si pas d'identifiant)
+    FL.playerLink = function (name, league, teamId, id) {
+        if (!id) return FL.esc(name);
+        return '<a class="plink" href="' + FL.playerUrl(league, teamId, id) + '">' + FL.esc(name) + "</a>";
+    };
+
     FL.stateLabel = function (m) {
         if (m.state === "PRE") return FL.fmtTime(m.date);
         if (m.state === "LIVE") return '<span class="live-dot"></span>' + FL.esc(m.clock || "En direct");

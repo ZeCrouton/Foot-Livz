@@ -1,5 +1,5 @@
 /* Service Worker FootLivz — cache shell statique */
-var CACHE = "fl-v19";
+var CACHE = "fl-v20";
 var SHELL = [
     "/Foot-Livz/",
     "/Foot-Livz/index.html",

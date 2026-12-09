@@ -67,13 +67,34 @@
         }
     }
 
+    // Index nom → joueur (compositions), pour rendre les noms cliquables partout sur la page
+    var lg = params.league, byName = {};
+    d.lineups.forEach(function (lu) {
+        lu.players.forEach(function (p) {
+            if (!p.id) return;
+            [p.name, p.shortName].forEach(function (n) { if (n && n.length > 2 && !byName[n]) byName[n] = { id: p.id, teamId: lu.teamId }; });
+        });
+    });
+    var names = Object.keys(byName).sort(function (a, b) { return b.length - a.length; });
+    function linkNames(text) {
+        var out = FL.esc(text), keep = [];
+        names.forEach(function (n) {
+            var e = FL.esc(n);
+            if (out.indexOf(e) < 0) return;
+            out = out.split(e).join("\u0000" + keep.length + "\u0000");
+            keep.push(FL.playerLink(n, lg, byName[n].teamId, byName[n].id));
+        });
+        return out.replace(/\u0000(\d+)\u0000/g, function (_, i) { return keep[+i]; });
+    }
+    function plink(p, teamId) { return FL.playerLink(p.name, lg, teamId, p.id); }
+
     // Les faits les plus récents en premier (comme sur l'APK)
     var events = d.events.map(function (e) { return { e: e, l: eventLabel(e) }; })
         .filter(function (x) { return x.l; }).reverse();
     var eventsHtml = events.length
         ? '<h3 class="day-title">Faits marquants</h3><div class="card">' + events.map(function (x) {
             return '<div class="list-row"><span class="rank">' + FL.esc(x.e.minute) + "</span><span>" + x.l[0] + " " +
-                FL.esc(x.l[1]) + '</span><small>' + FL.esc(nameOf[x.e.teamId] || "") + "</small></div>";
+                linkNames(x.l[1]) + '</span><small>' + FL.esc(nameOf[x.e.teamId] || "") + "</small></div>";
         }).join("") + "</div>"
         : "";
 
@@ -119,7 +140,7 @@
         var best = FL.stats.manOfTheMatch(d);
         if (best) {
             motmHtml = '<div class="card pad motm"><span class="motm-star">⭐</span><div class="motm-main"><div class="muted small">Homme du match</div><strong>' +
-                FL.esc(best.player.name) + " · " + FL.esc(best.teamId === m.home.id ? m.home.short : m.away.short) + '</strong></div>' + notePill(best.note) + "</div>";
+                plink(best.player, best.teamId) + " · " + FL.esc(best.teamId === m.home.id ? m.home.short : m.away.short) + '</strong></div>' + notePill(best.note) + "</div>";
         }
     }
     function notePill(n) {
@@ -142,10 +163,10 @@
         var bench = lu.players.filter(function (p) { return !p.starter; });
         return '<div class="card"><h4>' + FL.esc(nameOf[lu.teamId] || "") + (lu.formation ? " · " + FL.esc(lu.formation) : "") + "</h4>" +
             starters.map(function (p) {
-                return '<div class="list-row"><span class="rank">' + FL.esc(p.jersey) + "</span><span>" + FL.esc(p.name) + "</span><small>" + FL.esc(p.pos) + "</small>" +
+                return '<div class="list-row"><span class="rank">' + FL.esc(p.jersey) + "</span><span>" + plink(p, lu.teamId) + "</span><small>" + FL.esc(p.pos) + "</small>" +
                     (notes[p.id] != null ? notePill(notes[p.id]) : "") + "</div>";
             }).join("") +
-            (bench.length ? "<p class=\"muted\">Remplaçants : " + bench.map(function (p) { return FL.esc(p.name); }).join(", ") + "</p>" : "") +
+            (bench.length ? "<p class=\"muted\">Remplaçants : " + bench.map(function (p) { return plink(p, lu.teamId); }).join(", ") + "</p>" : "") +
             "</div>";
     }).join("") : "";
 

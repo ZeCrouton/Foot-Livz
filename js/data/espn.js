@@ -33,11 +33,12 @@
     // Nettoyage des anciennes versions du cache (réponses brutes énormes qui saturaient le stockage)
     try { localStorage.removeItem(CACHE_PREFIX + "allteams-v1"); } catch (e) { /* ignore */ }
 
-    async function fetchAny(path) {
+    async function fetchAny(path, hosts) {
         var last = null;
-        for (var i = 0; i < HOSTS.length; i++) {
+        hosts = hosts || HOSTS;
+        for (var i = 0; i < hosts.length; i++) {
             try {
-                var r = await fetch(HOSTS[i] + path, { headers: { Accept: "application/json" } });
+                var r = await fetch(hosts[i] + path, { headers: { Accept: "application/json" } });
                 if (!r.ok) {
                     var err = new Error("HTTP " + r.status);
                     err.status = r.status;
@@ -54,13 +55,13 @@
 
     // Renvoie la donnée fraîche, ou la dernière version connue (stale = true).
     // `transform` réduit la réponse avant mise en cache ; s'il lève une erreur, rien n'est mis en cache.
-    async function get(path, maxAgeSec, force, transform) {
+    async function get(path, maxAgeSec, force, transform, hosts) {
         var c = cacheRead(path);
         if (!force && c && (Date.now() - c.t) / 1000 <= maxAgeSec) {
             return { data: c.v, stale: false, fetchedAt: c.t };
         }
         try {
-            var raw = await fetchAny(path);
+            var raw = await fetchAny(path, hosts);
             var v = transform ? transform(raw) : raw;
             cacheWrite(path, v);
             return { data: v, stale: false, fetchedAt: Date.now() };
@@ -449,7 +450,8 @@
                 var ath = o.athlete || {};
                 var team = (ath.team && ath.team.displayName) || (o.team && o.team.displayName) || "";
                 var nm = ath.displayName || "";
-                return { category: cat, name: team ? nm + " · " + team : nm, value: String(Math.trunc(o.value || 0)) };
+                return { category: cat, name: team ? nm + " · " + team : nm, value: String(Math.trunc(o.value || 0)),
+                    id: String(ath.id || ""), teamId: String((ath.team && ath.team.id) || (o.team && o.team.id) || "") };
             });
             out.push({ category: cat, leaders: list });
         });
@@ -599,6 +601,38 @@
             var list = [];
             res.forEach(function (r) { if (r.status === "fulfilled") list = list.concat(r.value.data); });
             return { matches: FL.uniqueMatches(list), stale: stale };
+        },
+
+        // Fiche ESPN d'un joueur par son seul identifiant (club actuel, mensurations, photo)
+        athlete: async function (id, force) {
+            var f = await get("/apis/common/v3/sports/soccer/athletes/" + encodeURIComponent(id), 7 * 86400, force, function (raw) {
+                var a = raw && raw.athlete;
+                if (!a || !a.id) throw new Error("Joueur introuvable");
+                var pos = a.position || {}, age = a.age !== undefined ? a.age : null;
+                // displayDOB est « J/M/AAAA » ou « M/J/AAAA » : on garde l'ordre cohérent avec l'âge
+                var dob = null, m = String(a.displayDOB || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (m) {
+                    var cands = [[+m[3], +m[2], +m[1]], [+m[3], +m[1], +m[2]]].filter(function (c) { return c[1] <= 12 && c[2] <= 31; });
+                    var now = new Date();
+                    var ok = cands.filter(function (c) {
+                        var g = now.getFullYear() - c[0] - ((now.getMonth() + 1 < c[1] || (now.getMonth() + 1 === c[1] && now.getDate() < c[2])) ? 1 : 0);
+                        return age === null || g === age;
+                    });
+                    var uniq = ok.map(function (c) { return c.join("-"); }).filter(function (v, i, arr) { return arr.indexOf(v) === i; });
+                    var c = uniq.length === 1 ? ok[0] : null;   // ambigu : on ne devine pas
+                    if (c) dob = c[0] + "-" + pad(c[1]) + "-" + pad(c[2]);
+                }
+                var lg = raw.league || {};
+                return {
+                    id: String(a.id), name: a.displayName || "", jersey: a.jersey || "", age: age,
+                    pos: pos.abbreviation || "", posGroup: posGroup(pos.abbreviation || ""), posName: pos.displayName || pos.name || "",
+                    injury: null, dob: dob, height: a.displayHeight || null, weight: a.displayWeight || null,
+                    nat: a.citizenship || null, photo: (a.headshot && a.headshot.href) || null, birthPlace: null,
+                    teamId: a.team && a.team.id ? String(a.team.id) : null,
+                    league: lg.slug || null
+                };
+            }, ["https://site.web.api.espn.com", "https://site.api.espn.com"]);
+            return f.data;
         },
 
         roster: async function (league, teamId, force) {
