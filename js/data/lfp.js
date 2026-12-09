@@ -447,7 +447,8 @@
                         var idt = p.playerIdentity || {}, pos = posCode(p.position);
                         out.push({
                             id: k, name: fullName(idt), jersey: jerseyOf(p, idt), age: ageOf(idt.birthDate),
-                            pos: pos, posGroup: FL.espn.posGroup(pos), injury: null
+                            pos: pos, posGroup: FL.espn.posGroup(pos), injury: null,
+                            dob: idt.birthDate ? String(idt.birthDate).slice(0, 10) : null
                         });
                     });
                 });

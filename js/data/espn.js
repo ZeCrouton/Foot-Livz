@@ -331,7 +331,15 @@
                 age: a.age !== undefined ? a.age : null,
                 pos: posAbbr,
                 posGroup: posGroup(posAbbr),
-                injury: inj ? translateInjury(inj) : null
+                injury: inj ? translateInjury(inj) : null,
+                // pour la fiche joueur
+                dob: a.dateOfBirth ? String(a.dateOfBirth).slice(0, 10) : null,
+                height: a.displayHeight || null,
+                weight: a.displayWeight || null,
+                nat: a.citizenship || null,
+                photo: (a.headshot && a.headshot.href) || null,
+                posName: (a.position && (a.position.displayName || a.position.name)) || "",
+                birthPlace: a.birthPlace ? [a.birthPlace.city, a.birthPlace.country].filter(Boolean).join(", ") : null
             };
         }).sort(function (a, b) {
             if (a.posGroup !== b.posGroup) return a.posGroup - b.posGroup;

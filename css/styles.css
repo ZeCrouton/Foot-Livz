@@ -282,3 +282,13 @@ img { max-width: 100%; }
 .stat-bar span { border-radius: 3px; }
 .stat-bar .on { background: var(--primary, var(--accent, #2faee0)); }
 .stat-bar .off { background: var(--border); }
+
+/* Fiche joueur */
+a.list-row.player-link { color: var(--text); text-decoration: none; }
+a.list-row.player-link:hover { background: var(--border); }
+.list-row .chev { color: var(--muted); font-size: 1.2rem; line-height: 1; }
+.player-header .player-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--border); }
+.player-team { display: inline-flex; align-items: center; gap: .4rem; color: var(--text); text-decoration: none; margin-top: .3rem; }
+.player-team .logo { width: 22px; height: 22px; margin: 0; }
+.list-row .period { min-width: 6.2rem; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.source { font-size: .8rem; margin: -.4rem .2rem 1rem; }
